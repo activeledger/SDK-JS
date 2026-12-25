@@ -33,6 +33,19 @@ import {
   IOnboardTx,
 } from "./interfaces";
 
+const assertContract = (contract: unknown): void => {
+  if (typeof contract !== "string" || contract === "") {
+    throw new Error("contract must be a non-empty string");
+  }
+};
+
+/** An undefined $stream is not written to the transaction, so it is allowed. */
+const assertStream = (stream: unknown, owner: string): void => {
+  if (stream !== undefined && typeof stream !== "string") {
+    throw new Error(`${owner}: $stream must be a string`);
+  }
+};
+
 /**
  * Handles building, signing, and sending of transactions
  *
@@ -74,6 +87,12 @@ export class TransactionHandler {
     // onboard made with the same TransactionHandler.
     const contract = options?.contract || this.contract;
     const namespace = options?.namespace || this.namespace;
+
+    try {
+      assertContract(contract);
+    } catch (error) {
+      return Promise.reject(error);
+    }
 
     // Build the transaction
     const tx: IOnboardTx = {
@@ -167,6 +186,16 @@ export class TransactionHandler {
       : (keyOrOptions as ILabelledTransactionOptions);
 
     if (options.key.identity) {
+      try {
+        assertContract(options.contract);
+        assertStream(options.stream, `$i "${options.inputLabel}"`);
+        for (const [label, output] of Object.entries<any>(options.outputs || {})) {
+          assertStream(output?.$stream, `$o "${label}"`);
+        }
+      } catch (error) {
+        return Promise.reject(error);
+      }
+
       // A self-signed input needs its own publicKey/type carried in the
       // $i entry itself (packages/protocol/src/protocol/process.ts's
       // self-signed branch: `this.shared.signatureCheck(input.publicKey,

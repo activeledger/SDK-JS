@@ -66,6 +66,32 @@ describe("TransactionHandler.labelledTransaction options", () => {
     expect(tx.$tx.$r).toEqual({ r: 2 });
   });
 
+  it("refuses an empty or non-string contract, and a $stream that is not a string", async () => {
+    const provider = new StubCryptoProvider();
+    const handler = new TransactionHandler(provider);
+    const key = identified(provider);
+    const build = (over: any) =>
+      handler.labelledTransaction({
+        key,
+        namespace: "ns",
+        contract: "c",
+        inputLabel: "in",
+        inputData: {},
+        stream: "s",
+        ...over,
+      });
+
+    for (const contract of ["", undefined, null, 1, {}]) {
+      await expect(build({ contract })).rejects.toThrow("contract must be a non-empty string");
+    }
+    await expect(handler.buildOnboardKeyTx(key, { contract: 1 } as any)).rejects.toThrow("contract must be");
+    for (const stream of [null, 1, {}]) {
+      await expect(build({ stream })).rejects.toThrow('$i "in": $stream must be a string');
+      await expect(build({ outputs: { out: { $stream: stream } } })).rejects.toThrow('$o "out": $stream must be');
+    }
+    await expect(build({ outputs: { out: { $stream: "t" }, plain: { a: 1 } } })).resolves.toBeDefined();
+  });
+
   it("does not mutate the caller's inputData", async () => {
     const provider = new StubCryptoProvider();
     const data = { a: 1 };

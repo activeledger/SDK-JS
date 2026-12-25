@@ -11,13 +11,14 @@ import { join } from "path";
  * A caret range such as ^1.7.0 lets an install that already has a lockfile stay
  * on a vulnerable release, so the declared floor has to be a patched one. These
  * tests stop the floor being lowered again by accident, and check that this
- * repository's own lockfile resolves to patched releases.
+ * repository's own lockfile resolves to patched releases. The floor for axios
+ * is now 1.22.0.
  */
 const root = join(__dirname, "..", "..", "..", "..");
 const read = (p: string) => JSON.parse(readFileSync(join(root, p), "utf8"));
 
 const FLOORS: { [name: string]: string } = {
-  axios: "1.20.0",
+  axios: "1.22.0",
   "follow-redirects": "1.16.2",
 };
 

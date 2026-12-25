@@ -32,7 +32,7 @@
     "lib"
   ],
   "dependencies": {
-    "axios": "^1.20.0",
+    "axios": "^1.22.0",
     "follow-redirects": "^1.16.2"
   },
   "devDependencies": {

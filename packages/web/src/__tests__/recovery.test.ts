@@ -49,7 +49,7 @@ describe("recovery (sdk-web)", () => {
 
   it("validates by default, naming what is wrong", () => {
     expect(() => recovery.toSeed("abandon ".repeat(11) + "abandon")).toThrow(/checksum/);
-    expect(() => recovery.toSeed("abandon ".repeat(11) + "zzzz")).toThrow(/zzzz/);
+    expect(() => recovery.toSeed("abandon ".repeat(11) + "zzzz")).toThrow("word 12 is not in the BIP-39 English wordlist");
     expect(() => recovery.toSeed("abandon abandon abandon")).toThrow(/12, 15, 18, 21 or 24/);
   });
 

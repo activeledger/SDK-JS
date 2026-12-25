@@ -45,6 +45,12 @@ export function isCommitted(response: unknown): response is ILedgerResponse {
   return errors === undefined || (Array.isArray(errors) && errors.length === 0);
 }
 
+/** Request timeout in milliseconds, unless the options give one. */
+const DEFAULT_TIMEOUT = 30_000;
+
+/** The largest reply body accepted, in bytes. */
+const MAX_REPLY_BYTES = 32 * 1024 * 1024;
+
 /**
  * Handles connecting to the ledger and sending transactions. Axios is
  * isomorphic (XHR in browsers/React Native, http in Node) so this class
@@ -85,8 +91,10 @@ export class Connection {
     this.httpOptions = {
       baseURL: this.options.protocol + "://" + this.options.address + ":" + this.options.portNumber,
       headers: { "Content-Type": "application/json" },
+      maxContentLength: MAX_REPLY_BYTES,
       method: "POST",
       port: this.options.portNumber,
+      timeout: this.options.timeout ?? DEFAULT_TIMEOUT,
     };
   }
 

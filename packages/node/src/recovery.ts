@@ -101,7 +101,7 @@ export function validate(phrase: string): string {
   const english = wordlists.english;
   words.forEach((word, index) => {
     if (!english.includes(word)) {
-      throw new Error(`word ${index + 1} ("${word}") is not in the BIP-39 English wordlist`);
+      throw new Error(`word ${index + 1} is not in the BIP-39 English wordlist`);
     }
   });
 

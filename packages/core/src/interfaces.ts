@@ -145,12 +145,16 @@ export interface IHttpOptions {
   method: string;
   path?: string;
   port: number | string;
+  timeout?: number;
+  maxContentLength?: number;
 }
 
 export interface IConnectionDataOptions {
   protocol: string;
   address: string;
   portNumber: number | string;
+  /** Request timeout in milliseconds. 30000 unless given; 0 for no timeout. */
+  timeout?: number;
 }
 // #endregion
 

@@ -99,6 +99,36 @@ describe("LedgerEvents.subscribeToEvent", () => {
 });
 
 describe("LedgerEvents errors and unsubscribe", () => {
+  it.each(["activity", "event"])("reports a message of the wrong shape on errorEvents (%s)", (kind) => {
+    const { events, sources } = setup();
+    const received: unknown[] = [];
+    const errors: any[] = [];
+    events.errorEvents.on("ledgerEventError", (e: any) => errors.push(e));
+    const callback = (v: unknown) => received.push(v);
+    kind === "activity" ? events.subscribeToActivity(callback) : events.subscribeToEvent(callback);
+
+    const bad = [null, 1, "text", [], {}, { stream: null, event: null }, { stream: "s", event: "e" }];
+    bad.forEach((message) => sources[0].emit("message", message));
+    expect(received).toEqual([]);
+    expect(errors).toHaveLength(bad.length);
+    errors.forEach((e) => expect(e).toBeInstanceOf(Error));
+
+    sources[0].emit("message", { stream: { id: 1 }, event: { data: { id: 1 } } });
+    expect(received).toEqual([{ id: 1 }]);
+  });
+
+  it("encodes the parts of the URL path", () => {
+    const { events, sources } = setup();
+    events.subscribeToActivity("a/b?c#d", () => undefined);
+    events.subscribeToEvent(() => undefined, { contract: "x/y", event: "e e" });
+    expect(sources.map((s) => s.url)).toEqual([
+      "http://host:5261/api/activity/subscribe/a%2Fb%3Fc%23d",
+      "http://host:5261/api/events/x%2Fy/e%20e",
+    ]);
+    expect(() => events.subscribeToActivity("..", () => undefined)).toThrow("cannot be used");
+    expect(sources).toHaveLength(2);
+  });
+
   it("re-emits a source error on errorEvents", () => {
     const { events, sources } = setup();
     const errors: unknown[] = [];

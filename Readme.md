@@ -118,7 +118,8 @@ This replaces the single `@activeledger/sdk` package (Node-only, depended on `@a
 
 - **RSA support was dropped.** The ledger accepts secp256k1 identities everywhere RSA was previously used, so both packages only implement one curve. `KeyType.RSA` no longer exists; `generateKey(name, compressed?)` no longer takes a `KeyType` argument.
 - **The optional transport-encryption feature is gone** (`Connection`'s `encrypt` flag, and `IKey`'s RSA-based request-body encryption). It was RSA-only and opt-in/off by default; it can come back later via WebCrypto's native RSA-OAEP if ever needed.
-- **File-based key export/import (`exportKey`/`importKey`) is Node-only**, on `@activeledger/sdk-node`'s `KeyHandler`. `@activeledger/sdk-web`'s `KeyHandler` only generates/onboards - persisting a key is left to the app (localStorage, AsyncStorage, SecureStore, etc. all differ per environment).
+- **File-based key export/import (`exportKey`/`importKey`) is Node-only**, on `@activeledger/sdk-node`'s `KeyHandler`. `@activeledger/sdk-web`'s `KeyHandler` only generates/onboards - persisting a key is left to the app (localStorage, AsyncStorage, SecureStore, etc. all differ per environment). `exportKey` writes the file with mode 0600 (owner only), and the file name must not contain `/` or `\`, or be `.` or `..`.
+- **Requests time out after 30 seconds** unless `timeout` (milliseconds, 0 for none) is set in the `Connection` options object. A reply body may be up to 32 MB in Node.
 - **`LedgerEvents` is deprecated**, along with ActiveCore, whose events API it wraps. A node serves contract events from its own storage service, which must never be reachable beyond the node's host, so a client has nothing it should connect to. Run your own server-sent events listener on the node's host (`http://localhost:<storage port>/activeledgerevents/events`) and relay what your application needs.
 
 ### GitHub

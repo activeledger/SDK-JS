@@ -106,7 +106,7 @@ export function validate(phrase: string): string {
   // than blaming the checksum for a typo the caller can see.
   words.forEach((word, index) => {
     if (!wordlist.includes(word)) {
-      throw new Error(`word ${index + 1} ("${word}") is not in the BIP-39 English wordlist`);
+      throw new Error(`word ${index + 1} is not in the BIP-39 English wordlist`);
     }
   });
 

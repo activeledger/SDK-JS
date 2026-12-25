@@ -139,7 +139,8 @@ export class KeyHandler extends CoreKeyHandler {
 
 
   /**
-   * Export a key to a file
+   * Export a key to a file, readable and writable by its owner only (mode
+   * 0600). The file name must not contain / or \, or be . or ..
    *
    * @param {IKey} key - The key to export
    * @param {IKeyExportOptions} options - The configuration options for the export
@@ -185,6 +186,11 @@ export class KeyHandler extends CoreKeyHandler {
       const options: IKeyExportOptions =
         typeof locationOrOptions === "string" ? setOptions() : (locationOrOptions as IKeyExportOptions);
 
+      const fileName = options.name || key.name;
+      if (fileName === "." || fileName === ".." || /[\\/]/.test(fileName)) {
+        return reject(new Error("A key file name must not contain / or \\, or be . or .."));
+      }
+
       // Recursively create dir
       if (options.createDir) {
         try {
@@ -198,26 +204,11 @@ export class KeyHandler extends CoreKeyHandler {
       options.location = this.stripTrailing(options.location);
 
       // Set name of file
-      const path = options.name ? `${options.location}/${options.name}.json` : `${options.location}/${key.name}.json`;
+      const path = `${options.location}/${fileName}.json`;
 
       // Check folder exists
-      const dirExists = fs.existsSync(options.location);
-      if (dirExists) {
-        // Check if the file exists
-        const fileExists = fs.existsSync(path);
-        // If exists and overwrite is false
-        if (fileExists && !options.overwrite) {
-          reject("File already exists, set overwrite to true or use a different name");
-        } else {
-          // Write
-          fs.writeFile(path, JSON.stringify(key), (error: NodeJS.ErrnoException | null) => {
-            if (error) {
-              reject(error);
-            } else {
-              resolve();
-            }
-          });
-        }
+      if (fs.existsSync(options.location)) {
+        this.writeKeyFile(options.location, path, JSON.stringify(key), options.overwrite).then(resolve, reject);
       } else {
         reject("Unable to find location");
       }
@@ -255,6 +246,43 @@ export class KeyHandler extends CoreKeyHandler {
         }
       });
     });
+  }
+
+  /**
+   * Write a key file only its owner can read and write.
+   *
+   * Always a new file, made with its final mode. An existing one is replaced
+   * by a rename: it may already be open elsewhere, so the key is not written
+   * into it.
+   *
+   * @private
+   * @memberof KeyHandler
+   */
+  private async writeKeyFile(location: string, path: string, contents: string, overwrite?: boolean): Promise<void> {
+    const target = overwrite ? `${location}/.activeledger-key-${crypto.randomBytes(16).toString("hex")}` : path;
+
+    let file: fs.promises.FileHandle;
+    try {
+      file = await fs.promises.open(target, "wx", 0o600);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "EEXIST") {
+        throw "File already exists, set overwrite to true or use a different name";
+      }
+      throw error;
+    }
+
+    try {
+      try {
+        await file.writeFile(contents);
+        await file.sync();
+      } finally {
+        await file.close();
+      }
+      if (overwrite) await fs.promises.rename(target, path);
+    } catch (error) {
+      await fs.promises.unlink(target).catch(() => undefined);
+      throw error;
+    }
   }
 
   /**
