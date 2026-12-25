@@ -153,7 +153,10 @@ export interface IConnectionDataOptions {
   protocol: string;
   address: string;
   portNumber: number | string;
-  /** Request timeout in milliseconds. 30000 unless given; 0 for no timeout. */
+  /**
+   * How long to wait for the node, in milliseconds, not a limit on the whole
+   * exchange. 30000 unless given; 0 for no timeout.
+   */
   timeout?: number;
 }
 // #endregion

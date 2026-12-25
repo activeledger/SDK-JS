@@ -85,9 +85,12 @@ describe("TransactionHandler.labelledTransaction options", () => {
       await expect(build({ contract })).rejects.toThrow("contract must be a non-empty string");
     }
     await expect(handler.buildOnboardKeyTx(key, { contract: 1 } as any)).rejects.toThrow("contract must be");
-    for (const stream of [null, 1, {}]) {
+    for (const stream of [1, true, {}]) {
       await expect(build({ stream })).rejects.toThrow('$i "in": $stream must be a string');
       await expect(build({ outputs: { out: { $stream: stream } } })).rejects.toThrow('$o "out": $stream must be');
+    }
+    for (const stream of [undefined, null]) {
+      await expect(build({ stream, outputs: { out: { $stream: stream } } })).resolves.toBeDefined();
     }
     await expect(build({ outputs: { out: { $stream: "t" }, plain: { a: 1 } } })).resolves.toBeDefined();
   });

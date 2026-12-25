@@ -121,12 +121,14 @@ describe("LedgerEvents errors and unsubscribe", () => {
     const { events, sources } = setup();
     events.subscribeToActivity("a/b?c#d", () => undefined);
     events.subscribeToEvent(() => undefined, { contract: "x/y", event: "e e" });
+    events.subscribeToEvent(() => undefined, { contract: "a@b$&+,;=", event: "order:created" });
     expect(sources.map((s) => s.url)).toEqual([
       "http://host:5261/api/activity/subscribe/a%2Fb%3Fc%23d",
       "http://host:5261/api/events/x%2Fy/e%20e",
+      "http://host:5261/api/events/a@b$&+,;=/order:created",
     ]);
     expect(() => events.subscribeToActivity("..", () => undefined)).toThrow("cannot be used");
-    expect(sources).toHaveLength(2);
+    expect(sources).toHaveLength(3);
   });
 
   it("re-emits a source error on errorEvents", () => {

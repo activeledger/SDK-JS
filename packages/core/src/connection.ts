@@ -45,7 +45,7 @@ export function isCommitted(response: unknown): response is ILedgerResponse {
   return errors === undefined || (Array.isArray(errors) && errors.length === 0);
 }
 
-/** Request timeout in milliseconds, unless the options give one. */
+/** How long to wait for the node in milliseconds, unless the options give one. */
 const DEFAULT_TIMEOUT = 30_000;
 
 /** The largest reply body accepted, in bytes. */

@@ -26,10 +26,13 @@ import { EventSourceFactory, IEventConfig, IEventListeners } from "./interfaces"
 
 const isObject = (value: unknown): value is Record<string, any> => typeof value === "object" && value !== null;
 
-/** One part of a URL path, encoded so that it stays one part. */
+/**
+ * One part of a URL path, encoded so that it stays one part. Characters that
+ * are legal in a path part (`:` in a stream id, say) are left as they are.
+ */
 const pathPart = (value: string): string => {
   if (value === "." || value === "..") throw new Error(`"${value}" cannot be used in an events URL`);
-  return encodeURIComponent(value);
+  return encodeURIComponent(value).replace(/%(?:3A|40|24|26|2B|2C|3B|3D)/g, (match) => decodeURIComponent(match));
 };
 
 /**

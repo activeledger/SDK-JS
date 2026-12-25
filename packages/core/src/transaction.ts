@@ -39,9 +39,9 @@ const assertContract = (contract: unknown): void => {
   }
 };
 
-/** An undefined $stream is not written to the transaction, so it is allowed. */
+/** undefined and null both mean no stream. */
 const assertStream = (stream: unknown, owner: string): void => {
-  if (stream !== undefined && typeof stream !== "string") {
+  if (stream !== undefined && stream !== null && typeof stream !== "string") {
     throw new Error(`${owner}: $stream must be a string`);
   }
 };
