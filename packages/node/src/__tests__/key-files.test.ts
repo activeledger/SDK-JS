@@ -84,6 +84,37 @@ describe("KeyHandler.exportKey / importKey", () => {
     expect(fs.readdirSync(dir)).toEqual(["alice.json"]);
   });
 
+  it("leaves only what was there when the file cannot be put in place", async () => {
+    const target = path.join(dir, "alice.json");
+    fs.mkdirSync(target);
+    const alice = await keys.generateKey("alice");
+
+    await expect(keys.exportKey(alice, dir, false, true)).rejects.toHaveProperty("syscall", "rename");
+    expect(fs.readdirSync(dir)).toEqual(["alice.json"]);
+    expect(fs.readdirSync(target)).toEqual([]);
+  });
+
+  (process.platform === "win32" ? it.skip : it)("replaces a symbolic link and keeps the file it points to", async () => {
+    const file = path.join(dir, "alice.json");
+    const linked = path.join(dir, "linked");
+    fs.writeFileSync(linked, "kept");
+    fs.symlinkSync(linked, file);
+    const alice = await keys.generateKey("alice");
+
+    await keys.exportKey(alice, dir, false, true);
+    expect(fs.lstatSync(file).isFile()).toBe(true);
+    expect(await keys.importKey(file)).toEqual(alice);
+    expect(fs.readFileSync(linked, "utf8")).toBe("kept");
+  });
+
+  (process.platform === "win32" ? it.skip : it)("counts a symbolic link to a missing file as an existing file", async () => {
+    const missing = path.join(dir, "missing");
+    fs.symlinkSync(missing, path.join(dir, "alice.json"));
+
+    await expect(keys.exportKey(await keys.generateKey("alice"), dir)).rejects.toMatch("File already exists");
+    expect(fs.existsSync(missing)).toBe(false);
+  });
+
   it("refuses a name that is not a plain file name", async () => {
     const alice = await keys.generateKey("alice");
     for (const name of ["../x", "a/b", "a\\b", "/x", ".", ".."]) {
