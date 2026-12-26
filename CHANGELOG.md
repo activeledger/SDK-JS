@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.8.0] - 2026-12-26
+
 ### Changed
 
 - **`exportKey` (`sdk-node`) writes the key file with mode 0600** (owner read and write only). Overwriting puts a new file in place of the old one, so a symbolic link at that path is replaced, not followed. Overwriting needs permission to create files in the folder. What to do: if another user account reads the file, change its mode after exporting.
