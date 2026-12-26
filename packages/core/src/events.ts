@@ -24,6 +24,17 @@
 import { EventEmitter } from "events";
 import { EventSourceFactory, IEventConfig, IEventListeners } from "./interfaces";
 
+const isObject = (value: unknown): value is Record<string, any> => typeof value === "object" && value !== null;
+
+/**
+ * One part of a URL path, encoded so that it stays one part. Characters that
+ * are legal in a path part (`:` in a stream id, say) are left as they are.
+ */
+const pathPart = (value: string): string => {
+  if (value === "." || value === "..") throw new Error(`"${value}" cannot be used in an events URL`);
+  return encodeURIComponent(value).replace(/%(?:3A|40|24|26|2B|2C|3B|3D)/g, (match) => decodeURIComponent(match));
+};
+
 /**
  * This class is used for easy access to the events API provided by the ActiveCore server.
  *
@@ -121,7 +132,7 @@ export class LedgerEvents {
     if (!callback) throw new Error("No Callback defined");
 
     // Build the resource part of the URL
-    const resource = streamId ? `activity/subscribe/${streamId}` : "activity/subscribe";
+    const resource = streamId ? `activity/subscribe/${pathPart(streamId)}` : "activity/subscribe";
 
     const eventSource = this.createEventSource(`${this.url}/${resource}`);
 
@@ -130,9 +141,8 @@ export class LedgerEvents {
     };
 
     eventSource.addEventListener("message", (event: any) => {
-      const data = JSON.parse(event.data);
-
-      callback!(data.stream);
+      const data = this.parseMessage(event, "stream");
+      if (data) callback!(data.stream);
     });
 
     this.listeners[internalReference] = eventSource;
@@ -161,8 +171,8 @@ export class LedgerEvents {
     if (config) {
       // Event cannot be used without a contract reference
       if (config.event && !config.contract) throw new Error("Must pass contract to use event");
-      if (config.contract) resource += `/${config.contract}`;
-      if (config.event) resource += `/${config.event}`;
+      if (config.contract) resource += `/${pathPart(config.contract)}`;
+      if (config.event) resource += `/${pathPart(config.event)}`;
     }
 
     const eventSource = this.createEventSource(`${this.url}/${resource}`);
@@ -172,13 +182,30 @@ export class LedgerEvents {
     };
 
     eventSource.addEventListener("message", (event: any) => {
-      const data = JSON.parse(event.data);
-
-      callback!(data.event.data);
+      const data = this.parseMessage(event, "event");
+      if (data) callback!(data.event.data);
     });
 
     this.listeners[internalReference] = eventSource;
     return internalReference;
+  }
+
+  /**
+   * Parse a message that must be a JSON object holding an object under `field`.
+   * Anything else is emitted as "ledgerEventError" and gives undefined.
+   *
+   * @private
+   * @memberof LedgerEvents
+   */
+  private parseMessage(message: any, field: string): Record<string, any> | undefined {
+    try {
+      const data = JSON.parse(message.data);
+      if (isObject(data) && isObject(data[field])) return data;
+      throw new Error(`Unexpected event message: no "${field}" object`);
+    } catch (error) {
+      this.errorEvents.emit("ledgerEventError", error);
+      return undefined;
+    }
   }
 
   /**

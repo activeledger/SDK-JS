@@ -34,6 +34,18 @@ describe("Connection.sendTransaction", () => {
     expect(mockedAxios.mock.calls[0][0].baseURL).toBe("http://10.0.0.1:5261");
   });
 
+  it("has a 30 second timeout and a 32 MB reply limit unless told otherwise", async () => {
+    mockedAxios.mockResolvedValue({ data: { $summary: {} } });
+    const options = { protocol: "http", address: "h", portNumber: 1 };
+
+    await new Connection("http", "h", 1).sendTransaction(tx);
+    await new Connection({ ...options, timeout: 5 }).sendTransaction(tx);
+    await new Connection({ ...options, timeout: 0 }).sendTransaction(tx);
+
+    expect(mockedAxios.mock.calls.map(([c]) => c.timeout)).toEqual([30000, 5, 0]);
+    expect(mockedAxios.mock.calls[0][0].maxContentLength).toBe(32 * 1024 * 1024);
+  });
+
   it("resolves with the response body, not the axios envelope", async () => {
     const body = { $umid: "u2", $summary: { commit: 1 }, $streams: { new: [], updated: [] } };
     mockedAxios.mockResolvedValue({ data: body, status: 200 });

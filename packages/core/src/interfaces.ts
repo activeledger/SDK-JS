@@ -145,12 +145,19 @@ export interface IHttpOptions {
   method: string;
   path?: string;
   port: number | string;
+  timeout?: number;
+  maxContentLength?: number;
 }
 
 export interface IConnectionDataOptions {
   protocol: string;
   address: string;
   portNumber: number | string;
+  /**
+   * How long to wait for the node, in milliseconds, not a limit on the whole
+   * exchange. 30000 unless given; 0 for no timeout.
+   */
+  timeout?: number;
 }
 // #endregion
 

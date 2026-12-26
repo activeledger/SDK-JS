@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **`exportKey` (`sdk-node`) writes the key file with mode 0600** (owner read and write only). Overwriting puts a new file in place of the old one, so a symbolic link at that path is replaced, not followed. Overwriting needs permission to create files in the folder. What to do: if another user account reads the file, change its mode after exporting.
+- **`exportKey` refuses a file name that contains `/` or `\`, or is `.` or `..`.** What to do: put the directory in `location`, and pass `name` when the key's own name contains one of these.
+- **`Connection` waits up to 30 seconds for the node.** This is a limit on waiting without a reply, not on the whole exchange. Set `timeout` (milliseconds, 0 for none) in the options object to change it. A node may still have processed a transaction that timed out.
+- **`Connection` accepts a reply body of up to 32 MB** (`maxContentLength`; axios does not apply it to XMLHttpRequest in browsers and React Native).
+- `labelledTransaction` and `buildOnboardKeyTx` reject a `contract` that is not a non-empty string, and `labelledTransaction` a `$stream` in the input or an output that is not a string (`undefined` and `null` still mean no stream).
+- `LedgerEvents` emits `ledgerEventError` for a message that is not JSON or does not have the expected shape, instead of throwing in the event source's handler, and URL-encodes the stream id, contract and event name, leaving characters that are legal in a path, such as `:`, as they are.
+- The error for a recovery phrase word that is not in the wordlist gives the word's position, not the word.
+- `sdk-core` requires `axios ^1.22.0`.
+
 ## [2.7.1]
 
 ### Security
